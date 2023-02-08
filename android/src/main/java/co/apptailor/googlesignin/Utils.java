@@ -61,7 +61,7 @@ public class Utils {
             final String accountName,
             final String hostedDomain
     ) {
-        GoogleSignInOptions.Builder googleSignInOptionsBuilder = new GoogleSignInOptions.Builder();
+        GoogleSignInOptions.Builder googleSignInOptionsBuilder = new GoogleSignInOptions.Builder().requestScopes(new Scope(Scopes.EMAIL), scopes);
 
         if (scopes.length > 0) {
             final Scope firstScope = scopes[0];
