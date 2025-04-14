@@ -1,6 +1,6 @@
 {
   "name": "@exodus/react-native-google-signin",
-  "version": "13.1.0",
+  "version": "13.1.0-rc.0",
   "description": "Google sign in for your react native applications",
   "main": "src/index.ts",
   "module": "src/index.ts",
