@@ -2,11 +2,10 @@
   "name": "@react-native-google-signin/google-signin",
   "version": "13.1.0",
   "description": "Google sign in for your react native applications",
-  "main": "lib/commonjs/index",
-  "module": "lib/module/index",
-  "types": "lib/typescript/src/index.d.ts",
-  "react-native": "src/index",
-  "source": "src/index",
+  "main": "src/index.ts",
+  "module": "src/index.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
   "files": [
     "src",
     "lib",
@@ -40,7 +39,8 @@
     "test": "SILENCE_MOCK_NOT_FOUND=true jest",
     "typescript": "tsc --noEmit",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
-    "prepare": "bob build && yarn build:plugin && yarn build:mock && husky install",
+    "build": "yarn build:plugin && yarn build:mock",
+    "prepare": "yarn build && husky install",
     "release": "yarn prepare && npx semantic-release",
     "pods": "cd example && pod-install --quiet",
     "bootstrap": "yarn example && yarn && yarn pods",
@@ -92,7 +92,6 @@
     "prettier": "^3.2.5",
     "react": "18.2.0",
     "react-native": "^0.74.1",
-    "react-native-builder-bob": "^0.23.2",
     "react-native-test-app": "3.7.2",
     "semantic-release": "^22.0.12",
     "typescript": "^5.4.5"
@@ -114,20 +113,6 @@
   "commitlint": {
     "extends": [
       "@commitlint/config-conventional"
-    ]
-  },
-  "react-native-builder-bob": {
-    "source": "src",
-    "output": "lib",
-    "targets": [
-      "commonjs",
-      "module",
-      [
-        "typescript",
-        {
-          "project": "tsconfig.build.json"
-        }
-      ]
     ]
   },
   "resolutions": {
