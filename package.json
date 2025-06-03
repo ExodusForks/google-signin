@@ -25,7 +25,6 @@
     "app.plugin.js",
     "expo-module.config.json",
     "plugin/build",
-    "jest/build",
     "README.md"
   ],
   "scripts": {
