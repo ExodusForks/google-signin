@@ -57,13 +57,13 @@
     "android",
     "web"
   ],
-  "repository": "https://github.com/react-native-google-signin/google-signin",
+  "repository": "https://github.com/ExodusMovement/google-signin",
   "author": "Vojtech Novak <vonovak@gmail.com> (https://github.com/vonovak)",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/react-native-google-signin/google-signin/issues"
+    "url": "https://github.com/ExodusMovement/google-signin/issues"
   },
-  "homepage": "https://github.com/react-native-google-signin/google-signin#readme",
+  "homepage": "https://github.com/ExodusMovement/google-signin#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
