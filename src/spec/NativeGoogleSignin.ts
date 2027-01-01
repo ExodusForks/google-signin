@@ -17,6 +17,7 @@ export interface Spec extends TurboModule {
   hasPreviousSignIn(): boolean;
   getCurrentUser(): Object | null;
   getTokens(): Promise<GetTokensResponse>;
+  getTokensSilently(): Promise<GetTokensResponse>;
   getConstants(): {
     SIGN_IN_CANCELLED: string;
     IN_PROGRESS: string;

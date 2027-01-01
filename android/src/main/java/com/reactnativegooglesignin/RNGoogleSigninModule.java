@@ -54,7 +54,7 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
     public static final int REQUEST_CODE_RECOVER_AUTH = 53294;
     public static final int REQUEST_CODE_ADD_SCOPES = 53295;
     public static final String PLAY_SERVICES_NOT_AVAILABLE = "PLAY_SERVICES_NOT_AVAILABLE";
-    private static final String SHOULD_RECOVER = "SHOULD_RECOVER";
+    private static final String SIGN_IN_REQUIRED = String.valueOf(CommonStatusCodes.SIGN_IN_REQUIRED);
 
     private PendingAuthRecovery pendingAuthRecovery;
 
@@ -82,7 +82,7 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
         constants.put("BUTTON_SIZE_STANDARD", SignInButton.SIZE_STANDARD);
         constants.put("BUTTON_SIZE_WIDE", SignInButton.SIZE_WIDE);
         constants.put("SIGN_IN_CANCELLED", String.valueOf(GoogleSignInStatusCodes.SIGN_IN_CANCELLED));
-        constants.put("SIGN_IN_REQUIRED", String.valueOf(CommonStatusCodes.SIGN_IN_REQUIRED));
+        constants.put("SIGN_IN_REQUIRED", SIGN_IN_REQUIRED);
         constants.put("SCOPES_ALREADY_GRANTED", "NEVER_HAPPENS_ON_ANDROID");
         constants.put("ONE_TAP_START_FAILED", "ONE_TAP_START_FAILED");
         constants.put("NO_SAVED_CREDENTIAL_FOUND", "NO_SAVED_CREDENTIAL_FOUND");
@@ -235,7 +235,7 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
     private void rerunFailedAuthTokenTask() {
         WritableMap userProperties = pendingAuthRecovery.getUserProperties();
         if (userProperties != null) {
-            new AccessTokenRetrievalTask(this).execute(userProperties, null);
+            new AccessTokenRetrievalTask(this, tokenRetrievalPromiseWrapper, TokenRequest.RETRY).execute(userProperties);
         } else {
             // this is unlikely to happen, since we set the pendingRecovery in AccessTokenRetrievalTask
             tokenRetrievalPromiseWrapper.reject("rerunFailedAuthTokenTask: recovery failed");
@@ -294,29 +294,41 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
 
     @ReactMethod
     public void getTokens(final Promise promise) {
+        startTokenRetrieval(promise, TokenRequest.INTERACTIVE);
+    }
+
+    @ReactMethod
+    public void getTokensSilently(final Promise promise) {
+        startTokenRetrieval(promise, TokenRequest.SILENT);
+    }
+
+    private enum TokenRequest { INTERACTIVE, SILENT, RETRY }
+
+    private void startTokenRetrieval(Promise promise, TokenRequest request) {
         final GoogleSignInAccount account = GoogleSignIn.getLastSignedInAccount(getReactApplicationContext());
         if (account == null) {
-            promise.reject("getTokens", "getTokens requires a user to be signed in");
+            promise.reject(request == TokenRequest.SILENT ? SIGN_IN_REQUIRED : "getTokens",
+                    "getTokens requires a user to be signed in");
             return;
         }
 
-        tokenRetrievalPromiseWrapper.setPromiseWithInProgressCheck(promise, "getTokens");
-        startTokenRetrievalTaskWithRecovery(account);
-    }
-
-    private void startTokenRetrievalTaskWithRecovery(GoogleSignInAccount account) {
-        WritableMap userParams = getUserProperties(account);
-        WritableMap recoveryParams = Arguments.createMap();
-        recoveryParams.putBoolean(SHOULD_RECOVER, true);
-        new AccessTokenRetrievalTask(this).execute(userParams, recoveryParams);
+        // Silent requests must not replace the promise waiting for an activity result.
+        PromiseWrapper result = request == TokenRequest.SILENT
+                ? new PromiseWrapper(NativeGoogleSigninSpec.NAME) : getTokenRetrievalPromiseWrapper();
+        result.setPromiseWithInProgressCheck(promise, "getTokens");
+        new AccessTokenRetrievalTask(this, result, request).execute(getUserProperties(account));
     }
 
     private static class AccessTokenRetrievalTask extends AsyncTask<WritableMap, Void, Void> {
 
         private final WeakReference<RNGoogleSigninModule> weakModuleRef;
+        private final PromiseWrapper result;
+        private final TokenRequest request;
 
-        AccessTokenRetrievalTask(RNGoogleSigninModule module) {
+        AccessTokenRetrievalTask(RNGoogleSigninModule module, PromiseWrapper result, TokenRequest request) {
             this.weakModuleRef = new WeakReference<>(module);
+            this.result = result;
+            this.request = request;
         }
 
         @Override
@@ -328,10 +340,17 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
             }
             try {
                 insertAccessTokenIntoUserProperties(moduleInstance, userProperties);
-                moduleInstance.getTokenRetrievalPromiseWrapper().resolve(userProperties);
-            } catch (Exception e) {
-                WritableMap recoverySettings = params.length >= 2 ? params[1] : null;
-                handleException(moduleInstance, e, userProperties, recoverySettings);
+                result.resolve(userProperties);
+            } catch (UserRecoverableAuthException error) {
+                if (request == TokenRequest.SILENT) {
+                    result.reject(SIGN_IN_REQUIRED, "Google authorization required");
+                } else if (request == TokenRequest.INTERACTIVE) {
+                    attemptRecovery(moduleInstance, error, userProperties);
+                } else {
+                    result.reject(error);
+                }
+            } catch (Exception error) {
+                result.reject(error);
             }
             return null;
         }
@@ -345,33 +364,15 @@ public class RNGoogleSigninModule extends NativeGoogleSigninSpec {
             userProperties.putString("accessToken", token);
         }
 
-        private void handleException(RNGoogleSigninModule moduleInstance, Exception cause,
-                                     WritableMap userProperties, @Nullable WritableMap settings) {
-            boolean isRecoverable = cause instanceof UserRecoverableAuthException;
-            if (isRecoverable) {
-                boolean shouldRecover = settings != null
-                        && settings.hasKey(SHOULD_RECOVER)
-                        && settings.getBoolean(SHOULD_RECOVER);
-                if (shouldRecover) {
-                    attemptRecovery(moduleInstance, cause, userProperties);
-                } else {
-                    moduleInstance.getTokenRetrievalPromiseWrapper().reject(cause);
-                }
-            } else {
-                moduleInstance.getTokenRetrievalPromiseWrapper().reject(cause);
-            }
-        }
-
-        private void attemptRecovery(RNGoogleSigninModule moduleInstance, Exception e, WritableMap userProperties) {
+        private void attemptRecovery(RNGoogleSigninModule moduleInstance, UserRecoverableAuthException error, WritableMap userProperties) {
             Activity activity = moduleInstance.getCurrentActivity();
             if (activity == null) {
                 moduleInstance.pendingAuthRecovery = null;
-                moduleInstance.getTokenRetrievalPromiseWrapper().reject("Cannot attempt recovery auth because app is not in foreground. "
-                                + e.getLocalizedMessage());
+                result.reject("Cannot attempt recovery auth because app is not in foreground. "
+                                + error.getLocalizedMessage());
             } else {
                 moduleInstance.pendingAuthRecovery = new PendingAuthRecovery(userProperties);
-                Intent recoveryIntent =
-                        ((UserRecoverableAuthException) e).getIntent();
+                Intent recoveryIntent = error.getIntent();
                 activity.startActivityForResult(recoveryIntent, REQUEST_CODE_RECOVER_AUTH);
             }
         }

@@ -1,6 +1,7 @@
 import type {
   AddScopesParams,
   ConfigureParams,
+  GetTokensParams,
   GetTokensResponse,
   HasPlayServicesParams,
   SignInParams,
@@ -71,7 +72,9 @@ async function clearCachedAccessToken(_tokenString: string): Promise<null> {
   return null;
 }
 
-async function getTokens(): Promise<GetTokensResponse> {
+async function getTokens(
+  _options?: GetTokensParams,
+): Promise<GetTokensResponse> {
   throwNotImplementedError();
 }
 
