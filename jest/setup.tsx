@@ -27,15 +27,15 @@ export const mockGoogleSignInResponse: SignInResponse = Object.freeze({
 } satisfies SignInResponse);
 
 function mockFactory() {
+  const tokens: GetTokensResponse = {
+    accessToken: 'mockAccessToken',
+    idToken: 'mockIdToken',
+  };
   const mockNativeModule: GoogleSignInSpec = Object.freeze({
     configure: jest.fn(),
     playServicesAvailable: jest.fn().mockReturnValue(true),
-    getTokens: jest
-      .fn<Promise<GetTokensResponse>, Object[]>()
-      .mockResolvedValue({
-        accessToken: 'mockAccessToken',
-        idToken: 'mockIdToken',
-      }),
+    getTokens: jest.fn().mockResolvedValue(tokens),
+    getTokensSilently: jest.fn().mockResolvedValue(tokens),
     signIn: jest.fn<Promise<User>, Object[]>().mockResolvedValue(mockUserInfo),
     signInSilently: jest
       .fn<Promise<User>, Object[]>()

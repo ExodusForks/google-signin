@@ -83,6 +83,10 @@ public abstract class NativeGoogleSigninSpec extends ReactContextBaseJavaModule 
   @DoNotStrip
   public abstract void getTokens(Promise promise);
 
+  @ReactMethod
+  @DoNotStrip
+  public abstract void getTokensSilently(Promise promise);
+
   protected abstract Map<String, Object> getTypedExportedConstants();
 
   @Override

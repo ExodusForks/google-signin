@@ -92,6 +92,12 @@ export type AddScopesParams = {
   scopes: string[];
 };
 
+/** @group Original Google sign in */
+export type GetTokensParams = {
+  /** Android only. Set to false to reject with SIGN_IN_REQUIRED instead of opening consent UI. */
+  recover?: boolean;
+};
+
 /**
  * @group Original Google sign in
  * */

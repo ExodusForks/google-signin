@@ -110,5 +110,5 @@ declare export class GoogleSignin {
   static hasPreviousSignIn: () => boolean;
   static getCurrentUser(): User | null;
   static clearCachedAccessToken(token: string): Promise<null>;
-  static getTokens(): Promise<{ idToken: string, accessToken: string }>;
+  static getTokens(options?: { recover?: boolean }): Promise<{ idToken: string, accessToken: string }>;
 }

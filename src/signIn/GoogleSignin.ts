@@ -3,6 +3,7 @@ import {
   AddScopesParams,
   CancelledResponse,
   ConfigureParams,
+  GetTokensParams,
   GetTokensResponse,
   HasPlayServicesParams,
   NoSavedCredentialFound,
@@ -165,11 +166,21 @@ async function clearCachedAccessToken(tokenString: string): Promise<null> {
     : NativeModule.clearCachedAccessToken(tokenString);
 }
 
-async function getTokens(): Promise<GetTokensResponse> {
+async function getTokens(
+  options?: GetTokensParams,
+): Promise<GetTokensResponse> {
   if (Platform.OS === 'ios') {
     return NativeModule.getTokens();
   } else {
-    const userObject = await NativeModule.getTokens();
+    const silent = options?.recover === false;
+    if (silent && typeof NativeModule.getTokensSilently !== 'function') {
+      throw new Error(
+        'Silent token retrieval is unsupported by this Android build.',
+      );
+    }
+    const userObject = silent
+      ? await NativeModule.getTokensSilently()
+      : await NativeModule.getTokens();
     return {
       idToken: userObject.idToken,
       accessToken: userObject.accessToken,
